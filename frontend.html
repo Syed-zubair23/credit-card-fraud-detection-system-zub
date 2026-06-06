@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Credit card fraud Detection System</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #070b12;
+      --surface: #0e1420;
+      --surface2: #141b27;
+      --border: #1e2a3a;
+      --accent: #00e5ff;
+      --danger: #ff3b5c;
+      --warning: #ffb800;
+      --success: #00e676;
+      --muted: #4a5a72;
+      --text: #d6e4f7;
+      --text-dim: #6b7f99;
+      --font-head: 'Syne', sans-serif;
+      --font-mono: 'DM Mono', monospace;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      min-height: 100vh;
+    }
+
+    /* ── BACKGROUND GRID */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container { position: relative; z-index: 1; max-width: 1400px; margin: 0 auto; padding: 0 24px; }
+
+    /* ── HEADER */
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 20px 0;
+      background: rgba(7,11,18,0.95);
+      backdrop-filter: blur(10px);
+      position: sticky; top: 0; z-index: 100;
+    }
+    .header-inner {
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .logo {
+      font-family: var(--font-head);
+      font-size: 22px; font-weight: 800;
+      color: var(--accent);
+      letter-spacing: -0.5px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .logo-dot {
+      width: 10px; height: 10px;
+      background: var(--danger);
+      border-radius: 50%;
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.7); }
+    }
+    .header-status {
+      font-size: 11px; color: var(--success);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--success); }
+
+    /* ── TABS */
+    .tabs {
+      display: flex; gap: 4px;
+      padding: 20px 0 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab {
+      padding: 10px 20px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-dim);
+      cursor: pointer;
+      border: 1px solid transparent;
+      border-bottom: none;
+      border-radius: 6px 6px 0 0;
+      background: none;
+      transition: all 0.2s;
+      letter-spacing: 0.05em;
+    }
+    .tab:hover { color: var(--text); background: var(--surface); }
+    .tab.active {
+      color: var(--accent);
+      background: var(--surface);
+      border-color: var(--border);
+    }
+
+    /* ── SECTION */
+    .section { display: none; padding: 28px 0; }
+    .section.active { display: block; animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+    /* ── STAT CARDS */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px; margin-bottom: 28px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      position: relative; overflow: hidden;
+    }
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+    }
+    .stat-card.blue::before { background: var(--accent); }
+    .stat-card.red::before { background: var(--danger); }
+    .stat-card.yellow::before { background: var(--warning); }
+    .stat-card.green::before { background: var(--success); }
+
+    .stat-label { font-size: 10px; color: var(--text-dim); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px; }
+    .stat-value { font-family: var(--font-head); font-size: 30px; font-weight: 800; line-height: 1; }
+    .stat-value.blue { color: var(--accent); }
+    .stat-value.red { color: var(--danger); }
+    .stat-value.yellow { color: var(--warning); }
+    .stat-value.green { color: var(--success); }
+    .stat-sub { font-size: 11px; color: var(--text-dim); margin-top: 6px; }
+
+    /* ── PANEL */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+    .panel-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12px; letter-spacing: 0.08em;
+    }
+    .panel-title { font-family: var(--font-head); font-weight: 700; font-size: 14px; }
+
+    /* ── TABLE */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th {
+      padding: 12px 16px;
+      text-align: left;
+      font-size: 10px; color: var(--text-dim);
+      letter-spacing: 0.1em; text-transform: uppercase;
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(30,42,58,0.5);
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(0,229,255,0.02); }
+
+    /* ── BADGES */
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+    }
+    .badge-critical { background: rgba(255,59,92,0.15); color: var(--danger); border: 1px solid rgba(255,59,92,0.3); }
+    .badge-high { background: rgba(255,184,0,0.12); color: var(--warning); border: 1px solid rgba(255,184,0,0.3); }
+    .badge-medium { background: rgba(0,229,255,0.1); color: var(--accent); border: 1px solid rgba(0,229,255,0.2); }
+    .badge-low { background: rgba(0,230,118,0.1); color: var(--success); border: 1px solid rgba(0,230,118,0.2); }
+
+    /* ── FORMS */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      padding: 24px;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group label { font-size: 10px; color: var(--text-dim); letter-spacing: 0.1em; text-transform: uppercase; }
+    .form-group input,
+    .form-group select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      padding: 10px 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .form-group input:focus,
+    .form-group select:focus { border-color: var(--accent); }
+    .form-group select option { background: var(--surface); }
+    .form-actions { padding: 0 24px 24px; }
+
+    /* ── BUTTONS */
+    .btn {
+      padding: 10px 22px;
+      border-radius: 8px;
+      border: none;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: 0.05em;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: var(--bg);
+      font-weight: 600;
+    }
+    .btn-primary:hover { opacity: 0.85; transform: translateY(-1px); }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-danger:hover { opacity: 0.85; }
+    .btn-sm { padding: 5px 12px; font-size: 10px; }
+    .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text-dim); }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ── SCORE BAR */
+    .score-bar { display: flex; align-items: center; gap: 8px; }
+    .score-track { width: 60px; height: 4px; background: var(--border); border-radius: 2px; }
+    .score-fill { height: 100%; border-radius: 2px; transition: width 0.5s; }
+
+    /* ── RESULT BOX */
+    #result-box {
+      margin: 0 24px 24px;
+      padding: 20px;
+      border-radius: 10px;
+      display: none;
+      font-size: 13px;
+    }
+    #result-box.fraud { background: rgba(255,59,92,0.1); border: 1px solid rgba(255,59,92,0.3); }
+    #result-box.safe { background: rgba(0,230,118,0.08); border: 1px solid rgba(0,230,118,0.2); }
+
+    /* ── EMPTY STATE */
+    .empty { text-align: center; padding: 60px 20px; color: var(--text-dim); font-size: 13px; }
+
+    /* ── TOAST */
+    #toast {
+      position: fixed;
+      bottom: 30px; right: 30px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 14px 20px;
+      border-radius: 10px;
+      font-size: 12px;
+      z-index: 999;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.3s;
+      pointer-events: none;
+    }
+    #toast.show { opacity: 1; transform: none; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="container">
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-dot"></div>
+        Credit Card Fraud Detection System
+      </div>
+      <div class="header-status">
+        <div class="status-dot"></div>
+        SYSTEM ONLINE
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('dashboard')">Dashboard</button>
+      <button class="tab" onclick="showTab('transactions')">Transactions</button>
+      <button class="tab" onclick="showTab('new-txn')">New Transaction</button>
+      <button class="tab" onclick="showTab('alerts')">Alerts</button>
+      <button class="tab" onclick="showTab('cards')">Cards</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- ── DASHBOARD ── -->
+  <div class="section active" id="tab-dashboard">
+    <div class="stats-grid" id="stats-grid">
+      <div class="stat-card blue"><div class="stat-label">Total Transactions</div><div class="stat-value blue" id="stat-total">--</div></div>
+      <div class="stat-card red"><div class="stat-label">Fraud Detected</div><div class="stat-value red" id="stat-fraud">--</div></div>
+      <div class="stat-card yellow"><div class="stat-label">Fraud Rate</div><div class="stat-value yellow" id="stat-rate">--</div><div class="stat-sub">of all transactions</div></div>
+      <div class="stat-card green"><div class="stat-label">Amount Processed</div><div class="stat-value green" id="stat-amount">--</div></div>
+      <div class="stat-card yellow"><div class="stat-label">Open Alerts</div><div class="stat-value yellow" id="stat-alerts">--</div></div>
+      <div class="stat-card red"><div class="stat-label">Blocked Cards</div><div class="stat-value red" id="stat-blocked">--</div></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Risk Breakdown</span>
+      </div>
+      <div style="padding:24px; display:flex; gap:16px; flex-wrap:wrap;" id="risk-breakdown">
+        <div class="empty">Loading...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TRANSACTIONS ── -->
+  <div class="section" id="tab-transactions">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">All Transactions</span>
+        <button class="btn btn-ghost btn-sm" onclick="loadTransactions()">↻ Refresh</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>TXN ID</th>
+              <th>Card</th>
+              <th>User</th>
+              <th>Amount</th>
+              <th>Merchant</th>
+              <th>Location</th>
+              <th>Fraud Score</th>
+              <th>Risk</th>
+              <th>Time</th>
+            </tr>
+          </thead>
+          <tbody id="txn-tbody"><tr><td colspan="9" class="empty">Loading...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── NEW TRANSACTION ── -->
+  <div class="section" id="tab-new-txn">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Submit New Transaction</span>
+        <span style="font-size:11px; color:var(--text-dim)">Fraud analysis runs automatically</span>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Card ID</label>
+          <select id="txn-card-id"><option value="">Loading cards...</option></select>
+        </div>
+        <div class="form-group">
+          <label>Amount (₹)</label>
+          <input type="number" id="txn-amount" placeholder="5000" min="1"/>
+        </div>
+        <div class="form-group">
+          <label>Merchant Name</label>
+          <input type="text" id="txn-merchant" placeholder="Amazon, Flipkart..."/>
+        </div>
+        <div class="form-group">
+          <label>Merchant Category</label>
+          <select id="txn-category">
+            <option value="General">General</option>
+            <option value="Food & Dining">Food & Dining</option>
+            <option value="Travel">Travel</option>
+            <option value="Shopping">Shopping</option>
+            <option value="Fuel">Fuel</option>
+            <option value="Gambling">Gambling</option>
+            <option value="Crypto">Crypto</option>
+            <option value="Forex">Forex</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>City</label>
+          <input type="text" id="txn-city" placeholder="Mumbai"/>
+        </div>
+        <div class="form-group">
+          <label>Country</label>
+          <input type="text" id="txn-country" placeholder="India"/>
+        </div>
+        <div class="form-group">
+          <label>Device Type</label>
+          <select id="txn-device">
+            <option>Mobile</option>
+            <option>Desktop</option>
+            <option>POS Terminal</option>
+            <option>ATM</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Online Transaction</label>
+          <select id="txn-online">
+            <option value="false">No (Physical)</option>
+            <option value="true">Yes (Online)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary" onclick="submitTransaction()">⚡ Submit & Analyze</button>
+      </div>
+      <div id="result-box"></div>
+    </div>
+  </div>
+
+  <!-- ── ALERTS ── -->
+  <div class="section" id="tab-alerts">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Fraud Alerts</span>
+        <button class="btn btn-ghost btn-sm" onclick="loadAlerts()">↻ Refresh</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>User</th>
+              <th>Type</th>
+              <th>Amount</th>
+              <th>Merchant</th>
+              <th>Message</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="alert-tbody"><tr><td colspan="8" class="empty">Loading...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── CARDS ── -->
+  <div class="section" id="tab-cards">
+    <div class="panel" style="margin-bottom:20px">
+      <div class="panel-header"><span class="panel-title">Add New Card</span></div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>User ID</label>
+          <select id="card-user-id"><option value="">Loading users...</option></select>
+        </div>
+        <div class="form-group">
+          <label>Card Number</label>
+          <input type="text" id="card-number" placeholder="16-digit number" maxlength="16"/>
+        </div>
+        <div class="form-group">
+          <label>Card Holder Name</label>
+          <input type="text" id="card-holder" placeholder="FULL NAME"/>
+        </div>
+        <div class="form-group">
+          <label>Expiry (MM/YY)</label>
+          <input type="text" id="card-expiry" placeholder="12/27"/>
+        </div>
+        <div class="form-group">
+          <label>Card Type</label>
+          <select id="card-type">
+            <option>VISA</option>
+            <option>MASTERCARD</option>
+            <option>RUPAY</option>
+            <option>AMEX</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Credit Limit (₹)</label>
+          <input type="number" id="card-limit" placeholder="50000"/>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary" onclick="addCard()">+ Add Card</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">All Cards</span>
+        <button class="btn btn-ghost btn-sm" onclick="loadCards()">↻ Refresh</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>User</th>
+              <th>Card Number</th>
+              <th>Type</th>
+              <th>Expiry</th>
+              <th>Limit</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="cards-tbody"><tr><td colspan="8" class="empty">Loading...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div id="toast"></div>
+
+<script>
+  const API = "http://localhost:5000/api";
+
+  // ── TAB SWITCHING
+  function showTab(name) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    event.target.classList.add('active');
+
+    if (name === 'dashboard') loadDashboard();
+    if (name === 'transactions') loadTransactions();
+    if (name === 'alerts') loadAlerts();
+    if (name === 'cards') { loadCards(); loadUsersForSelect(); }
+    if (name === 'new-txn') loadCardsForSelect();
+  }
+
+  // ── TOAST
+  function toast(msg, color = 'var(--accent)') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.borderColor = color;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3000);
+  }
+
+  // ── RISK BADGE
+  function badge(level) {
+    const map = { CRITICAL: 'badge-critical', HIGH: 'badge-high', MEDIUM: 'badge-medium', LOW: 'badge-low' };
+    return `<span class="badge ${map[level] || 'badge-low'}">${level}</span>`;
+  }
+
+  // ── SCORE BAR
+  function scoreBar(score) {
+    const pct = Math.round(score * 100);
+    const color = pct >= 75 ? 'var(--danger)' : pct >= 50 ? 'var(--warning)' : pct >= 25 ? 'var(--accent)' : 'var(--success)';
+    return `
+      <div class="score-bar">
+        <div class="score-track"><div class="score-fill" style="width:${pct}%;background:${color}"></div></div>
+        <span style="font-size:11px;color:${color}">${pct}%</span>
+      </div>`;
+  }
+
+  // ── FORMAT DATE
+  function fmtDate(d) {
+    if (!d) return '—';
+    return new Date(d).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' });
+  }
+
+  // ── MASK CARD
+  function maskCard(num) {
+    if (!num) return '—';
+    return '•••• ' + num.slice(-4);
+  }
+
+  // ─────────────────────────────────────────────
+  // DASHBOARD
+  // ─────────────────────────────────────────────
+  async function loadDashboard() {
+    try {
+      const res = await fetch(`${API}/dashboard`);
+      const d = await res.json();
+
+      document.getElementById('stat-total').textContent = d.total_transactions;
+      document.getElementById('stat-fraud').textContent = d.fraud_transactions;
+      document.getElementById('stat-rate').textContent = d.fraud_rate + '%';
+      document.getElementById('stat-amount').textContent = '₹' + (d.total_amount_processed/1000).toFixed(1) + 'K';
+      document.getElementById('stat-alerts').textContent = d.unresolved_alerts;
+      document.getElementById('stat-blocked').textContent = d.blocked_cards;
+
+      const rb = d.risk_breakdown;
+      const levels = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
+      const colors = { LOW: 'var(--success)', MEDIUM: 'var(--accent)', HIGH: 'var(--warning)', CRITICAL: 'var(--danger)' };
+      document.getElementById('risk-breakdown').innerHTML = levels.map(l =>
+        `<div style="padding:16px 24px; background:var(--surface2); border-radius:10px; border:1px solid var(--border); min-width:140px;">
+          <div style="font-size:10px;color:var(--text-dim);letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px;">${l}</div>
+          <div style="font-family:var(--font-head);font-size:32px;font-weight:800;color:${colors[l]}">${rb[l] || 0}</div>
+        </div>`
+      ).join('');
+    } catch (e) {
+      toast('⚠ Cannot connect to backend. Start backend.py first.', 'var(--danger)');
+    }
+  }
+
+  // ─────────────────────────────────────────────
+  // TRANSACTIONS
+  // ─────────────────────────────────────────────
+  async function loadTransactions() {
+    const tbody = document.getElementById('txn-tbody');
+    tbody.innerHTML = '<tr><td colspan="9" class="empty">Loading...</td></tr>';
+    try {
+      const res = await fetch(`${API}/transactions`);
+      const rows = await res.json();
+      if (!rows.length) { tbody.innerHTML = '<tr><td colspan="9" class="empty">No transactions yet.</td></tr>'; return; }
+
+      tbody.innerHTML = rows.map(r => `
+        <tr>
+          <td style="color:var(--accent);font-size:11px">${r.transaction_id}</td>
+          <td>${maskCard(r.card_number)}</td>
+          <td>${r.user_name || '—'}</td>
+          <td style="color:var(--text)">₹${parseFloat(r.amount).toLocaleString('en-IN')}</td>
+          <td>${r.merchant_name || '—'}</td>
+          <td>${r.location_city || '—'}, ${r.location_country || '—'}</td>
+          <td>${r.fraud_score != null ? scoreBar(r.fraud_score) : '—'}</td>
+          <td>${r.risk_level ? badge(r.risk_level) : '—'}</td>
+          <td style="color:var(--text-dim);font-size:11px">${fmtDate(r.transaction_time)}</td>
+        </tr>
+      `).join('');
+    } catch (e) {
+      tbody.innerHTML = '<tr><td colspan="9" class="empty" style="color:var(--danger)">Backend not connected.</td></tr>';
+    }
+  }
+
+  // ─────────────────────────────────────────────
+  // NEW TRANSACTION
+  // ─────────────────────────────────────────────
+  async function loadCardsForSelect() {
+    try {
+      const res = await fetch(`${API}/cards`);
+      const cards = await res.json();
+      const sel = document.getElementById('txn-card-id');
+      sel.innerHTML = cards.map(c =>
+        `<option value="${c.id}">${maskCard(c.card_number)} — ${c.user_name}</option>`
+      ).join('');
+    } catch(e) {}
+  }
+
+  async function submitTransaction() {
+    const cardId = document.getElementById('txn-card-id').value;
+    const amount = document.getElementById('txn-amount').value;
+    const merchant = document.getElementById('txn-merchant').value;
+
+    if (!cardId || !amount || !merchant) {
+      toast('Fill all required fields', 'var(--warning)'); return;
+    }
+
+    const payload = {
+      card_id: parseInt(cardId),
+      amount: parseFloat(amount),
+      merchant_name: merchant,
+      merchant_category: document.getElementById('txn-category').value,
+      location_city: document.getElementById('txn-city').value || 'Unknown',
+      location_country: document.getElementById('txn-country').value || 'India',
+      device_type: document.getElementById('txn-device').value,
+      is_online: document.getElementById('txn-online').value === 'true'
+    };
+
+    try {
+      const res = await fetch(`${API}/transaction`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      showResult(data);
+    } catch(e) {
+      toast('Backend not connected!', 'var(--danger)');
+    }
+  }
+
+  function showResult(data) {
+    const box = document.getElementById('result-box');
+    const isFraud = data.is_fraud;
+    box.className = isFraud ? 'fraud' : 'safe';
+    box.style.display = 'block';
+    const icon = isFraud ? '🚨' : '✅';
+    const flags = (data.flags || []).map(f => `<li style="margin-top:4px">• ${f}</li>`).join('');
+    box.innerHTML = `
+      <div style="font-family:var(--font-head);font-size:18px;font-weight:800;margin-bottom:12px;color:${isFraud ? 'var(--danger)' : 'var(--success)'}">
+        ${icon} ${isFraud ? 'FRAUD DETECTED' : 'TRANSACTION SAFE'}
+      </div>
+      <div>TXN ID: <span style="color:var(--accent)">${data.transaction_id}</span></div>
+      <div style="margin-top:6px">Risk Level: ${badge(data.risk_level)}</div>
+      <div style="margin-top:6px">Fraud Score: <strong>${Math.round(data.fraud_score * 100)}%</strong></div>
+      ${data.card_auto_blocked ? '<div style="margin-top:8px;color:var(--danger)">⛔ Card has been automatically blocked!</div>' : ''}
+      ${flags ? `<ul style="margin-top:10px;color:var(--text-dim);font-size:11px;list-style:none;">${flags}</ul>` : ''}
+    `;
+    toast(isFraud ? '🚨 Fraud detected!' : '✅ Transaction safe', isFraud ? 'var(--danger)' : 'var(--success)');
+  }
+
+  // ─────────────────────────────────────────────
+  // ALERTS
+  // ─────────────────────────────────────────────
+  async function loadAlerts() {
+    const tbody = document.getElementById('alert-tbody');
+    tbody.innerHTML = '<tr><td colspan="8" class="empty">Loading...</td></tr>';
+    try {
+      const res = await fetch(`${API}/alerts`);
+      const rows = await res.json();
+      if (!rows.length) { tbody.innerHTML = '<tr><td colspan="8" class="empty">No alerts.</td></tr>'; return; }
+
+      tbody.innerHTML = rows.map(r => `
+        <tr>
+          <td>${r.id}</td>
+          <td>${r.user_name}</td>
+          <td><span class="badge ${r.alert_type === 'FRAUD_DETECTED' ? 'badge-critical' : 'badge-high'}">${r.alert_type}</span></td>
+          <td>₹${parseFloat(r.amount).toLocaleString('en-IN')}</td>
+          <td>${r.merchant_name || '—'}</td>
+          <td style="max-width:200px;font-size:11px;color:var(--text-dim)">${r.message || '—'}</td>
+          <td>${r.is_resolved ? '<span class="badge badge-low">RESOLVED</span>' : '<span class="badge badge-high">OPEN</span>'}</td>
+          <td>
+            ${!r.is_resolved
+              ? `<button class="btn btn-ghost btn-sm" onclick="resolveAlert(${r.id})">Resolve</button>`
+              : '—'
+            }
+          </td>
+        </tr>
+      `).join('');
+    } catch(e) {
+      tbody.innerHTML = '<tr><td colspan="8" class="empty" style="color:var(--danger)">Backend not connected.</td></tr>';
+    }
+  }
+
+  async function resolveAlert(id) {
+    await fetch(`${API}/alerts/${id}/resolve`, { method: 'PATCH' });
+    toast('Alert resolved ✓', 'var(--success)');
+    loadAlerts();
+  }
+
+  // ─────────────────────────────────────────────
+  // CARDS
+  // ─────────────────────────────────────────────
+  async function loadUsersForSelect() {
+    try {
+      const res = await fetch(`${API}/users`);
+      const users = await res.json();
+      document.getElementById('card-user-id').innerHTML =
+        users.map(u => `<option value="${u.id}">${u.name} (ID: ${u.id})</option>`).join('');
+    } catch(e) {}
+  }
+
+  async function loadCards() {
+    const tbody = document.getElementById('cards-tbody');
+    tbody.innerHTML = '<tr><td colspan="8" class="empty">Loading...</td></tr>';
+    try {
+      const res = await fetch(`${API}/cards`);
+      const rows = await res.json();
+      if (!rows.length) { tbody.innerHTML = '<tr><td colspan="8" class="empty">No cards found.</td></tr>'; return; }
+
+      tbody.innerHTML = rows.map(r => `
+        <tr>
+          <td>${r.id}</td>
+          <td>${r.user_name}</td>
+          <td style="color:var(--accent);letter-spacing:.05em">${maskCard(r.card_number)}</td>
+          <td>${r.card_type}</td>
+          <td>${r.expiry_date}</td>
+          <td>₹${parseFloat(r.credit_limit).toLocaleString('en-IN')}</td>
+          <td>${r.is_active && !r.is_blocked
+            ? '<span class="badge badge-low">ACTIVE</span>'
+            : '<span class="badge badge-critical">BLOCKED</span>'}</td>
+          <td>
+            ${r.is_active
+              ? `<button class="btn btn-danger btn-sm" onclick="blockCard(${r.id})">Block</button>`
+              : `<button class="btn btn-ghost btn-sm" onclick="unblockCard(${r.id})">Unblock</button>`
+            }
+          </td>
+        </tr>
+      `).join('');
+    } catch(e) {
+      tbody.innerHTML = '<tr><td colspan="8" class="empty" style="color:var(--danger)">Backend not connected.</td></tr>';
+    }
+  }
+
+  async function addCard() {
+    const payload = {
+      user_id: parseInt(document.getElementById('card-user-id').value),
+      card_number: document.getElementById('card-number').value,
+      card_holder_name: document.getElementById('card-holder').value.toUpperCase(),
+      expiry_date: document.getElementById('card-expiry').value,
+      card_type: document.getElementById('card-type').value,
+      credit_limit: parseFloat(document.getElementById('card-limit').value) || 50000
+    };
+    if (!payload.card_number || !payload.card_holder_name) { toast('Fill required fields', 'var(--warning)'); return; }
+    try {
+      await fetch(`${API}/cards`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      toast('Card added ✓', 'var(--success)');
+      loadCards();
+    } catch(e) { toast('Error adding card', 'var(--danger)'); }
+  }
+
+  async function blockCard(id) {
+    await fetch(`${API}/cards/${id}/block`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason: 'Manually blocked by admin' }) });
+    toast('Card blocked ✓', 'var(--danger)');
+    loadCards();
+  }
+
+  async function unblockCard(id) {
+    await fetch(`${API}/cards/${id}/unblock`, { method: 'POST' });
+    toast('Card unblocked ✓', 'var(--success)');
+    loadCards();
+  }
+
+  // ── INIT
+  loadDashboard();
+</script>
+</body>
+</html>
